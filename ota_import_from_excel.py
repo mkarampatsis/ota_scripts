@@ -189,13 +189,13 @@ def main():
             if pd.notna(remit_local_or_global)
             else "",
             # "legalProvisionRefs": [{"$oid": oid} for oid in LEGAL_PROVISION_REFS],
-            "legalProvisionRefs": [],
+            "legalProvisionRefs": [{"$oid": "6afbffd50f84540a7eccfaa6"}],
             "instructionProvisionRefs": [],
             "publicPolicyAgency": {
                 "organization": organization_by_code.get(str(org_code), ""),
-                "organizationCode": org_code if pd.notna(org_code) else "",
+                "organizationCode": str(org_code) if pd.notna(org_code) else "",
                 "organizationType": organizationType_by_code.get(str(org_code), ""),
-                "status": "Active",
+                "status": "active",
                 "subOrganizationOf": subOrganizationOf_by_code.get(str(org_code), ""),
                 "subOrganizationOfCode": subOrganizationOfCode_by_code.get(
                     str(org_code), ""
