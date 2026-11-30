@@ -4,6 +4,7 @@ import re
 import os
 
 from bson import ObjectId
+from bson.json_util import dumps
 from mongoengine import get_connection
 import pandas as pd
 from datetime import datetime, timezone
@@ -19,19 +20,18 @@ organization_collection = db_sdad["organizations"]
 
 # ---------- CONFIG ----------
 EXCEL_FILE = "ota_table_2.xlsx"
-OUTPUT_JSON = "ota_table_import.json"
+OUTPUT_OTA_JSON = "ota_table_import.json"
+OUTPUT_LEGAL_PROVISION_JSON = "ota_legal_provision_import.json"
 
 # Fixed refs (adjust if needed)
 LEGAL_ACT = "6afbfe540f84540a7eccfa9e"
 LEGAL_PROVISION =  {
-    {
-    "_id": {
-      "$oid": "6afbffd50f84540a7eccfaa6"
-    },
+  {
+    "_id": ObjectId(),
     "regulatedObject": {
       "regulatedObjectType": "ota",
       "regulatedObjectId": {
-        "$oid": "6afbffd40f84540a7eccfaa5"
+        "$oid": "%s"
       }
     },
     "legalAct": {
@@ -46,9 +46,9 @@ LEGAL_PROVISION =  {
       "ypoperiptosi": "",
       "stoixeio": "",
       "ypostoixeio": "",
-      "pararthma": "13127"
+      "pararthma": "%s"
     },
-    "legalProvisionText": "<p>Ο εξελληνισμός του ονοματεπωνύμου Ελλήνων του εξωτερικού, ομογενών αλλοδαπών, που αποκτούν την ελληνική ιθαγένεια και παλιννοστούντων ομογενών, που έχουν την ελληνική ιθαγένεια</p>"
+    "legalProvisionText": "%s"
   }
 }
 
@@ -186,7 +186,8 @@ def main():
 
     now_iso = datetime.now(timezone.utc).isoformat()
 
-    documents = []
+    documents_ota = []
+    documents_legal_provision = []
 
     for _, row in df.iterrows():
         remit_competence = row.get(col_1)
@@ -209,6 +210,7 @@ def main():
 
         print(org_code, organization_by_code.get(str(org_code), ""))
         doc = {
+            "_id": ObjectId(),
             "createdAt": {"$date": now_iso},
             "updatedAt": {"$date": now_iso},
             "remitText": remit_text if pd.notna(remit_text) else "",
@@ -218,7 +220,7 @@ def main():
             if pd.notna(remit_local_or_global)
             else "",
             # "legalProvisionRefs": [{"$oid": oid} for oid in LEGAL_PROVISION_REFS],
-            "legalProvisionRefs": [{"$oid": "6afbffd50f84540a7eccfaa6"}],
+            # "legalProvisionRefs": [{"$oid": "6afbffd50f84540a7eccfaa6"}],
             "instructionProvisionRefs": [],
             "publicPolicyAgency": {
                 "organization": organization_by_code.get(str(org_code), ""),
@@ -245,13 +247,23 @@ def main():
             "annexCode": annex_code if pd.notna(annex_code) else "",
         }
 
-        documents.append(doc)
+        legal_provision_doc =  {LEGAL_PROVISION, doc["_id"], annex_code if pd.notna(annex_code) else "", remit_text if pd.notna(remit_text) else ""}
+        documents_legal_provision.append(legal_provision_doc)
+
+        doc["legalProvisionRefs"] = [{"$oid": str(legal_provision_doc["_id"])}]
+        documents_ota.append(doc)
 
     # Write JSON file for import
-    with open(OUTPUT_JSON, "w", encoding="utf-8") as f:
-        json.dump(documents, f, ensure_ascii=False, indent=2)
+    with open(OUTPUT_OTA_JSON, "w", encoding="utf-8") as f:
+        json.dump(documents_ota, f, ensure_ascii=False, indent=2)
 
-    print(f"Exported {len(documents)} documents to {OUTPUT_JSON}")
+    print(f"Exported {len(documents_ota)} documents to {OUTPUT_OTA_JSON}")
+
+    # Write JSON file for import
+    with open(OUTPUT_LEGAL_PROVISION_JSON, "w", encoding="utf-8") as f:
+        json.dump(documents_legal_provision, f, ensure_ascii=False, indent=2)
+
+    print(f"Exported {len(documents_legal_provision)} documents to {OUTPUT_LEGAL_PROVISION_JSON}")
 
 
 if __name__ == "__main__":
