@@ -3,6 +3,7 @@ import json
 import re
 import os
 
+from bson import ObjectId
 from mongoengine import get_connection
 import pandas as pd
 from datetime import datetime, timezone
@@ -21,7 +22,35 @@ EXCEL_FILE = "ota_table_2.xlsx"
 OUTPUT_JSON = "ota_table_import.json"
 
 # Fixed refs (adjust if needed)
-LEGAL_PROVISION_REFS = ["693dad20c781bc1fe764138b"]
+LEGAL_ACT = "6afbfe540f84540a7eccfa9e"
+LEGAL_PROVISION =  {
+    {
+    "_id": {
+      "$oid": "6afbffd50f84540a7eccfaa6"
+    },
+    "regulatedObject": {
+      "regulatedObjectType": "ota",
+      "regulatedObjectId": {
+        "$oid": "6afbffd40f84540a7eccfaa5"
+      }
+    },
+    "legalAct": {
+      "$oid": "6afbfe540f84540a7eccfa9e"
+    },
+    "legalProvisionSpecs": {
+      "meros": "",
+      "kefalaio": "",
+      "arthro": "",
+      "paragrafos": "",
+      "periptosi": "",
+      "ypoperiptosi": "",
+      "stoixeio": "",
+      "ypostoixeio": "",
+      "pararthma": "13127"
+    },
+    "legalProvisionText": "<p>Ο εξελληνισμός του ονοματεπωνύμου Ελλήνων του εξωτερικού, ομογενών αλλοδαπών, που αποκτούν την ελληνική ιθαγένεια και παλιννοστούντων ομογενών, που έχουν την ελληνική ιθαγένεια</p>"
+  }
+}
 
 # ---------- HELPERS ----------
 
