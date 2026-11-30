@@ -256,3 +256,16 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+# from bson import ObjectId
+# from bson.json_util import dumps
+
+# # Keep it as an actual ObjectId instance
+# data = {
+#     "_id": ObjectId(),
+#     "name": "Project Alpha"
+# }
+
+# with open("data.json", "w") as f:
+#     f.write(dumps(data, indent=2))
