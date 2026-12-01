@@ -25,35 +25,36 @@ OUTPUT_LEGAL_PROVISION_JSON = "ota_legal_provision_import.json"
 
 # Fixed refs (adjust if needed)
 LEGAL_ACT = "6afbfe540f84540a7eccfa9e"
-LEGAL_PROVISION =  {
-  {
-    "_id": ObjectId(),
-    "regulatedObject": {
-      "regulatedObjectType": "ota",
-      "regulatedObjectId": {
-        "$oid": "%s"
-      }
-    },
-    "legalAct": {
-      "$oid": "6afbfe540f84540a7eccfa9e"
-    },
-    "legalProvisionSpecs": {
-      "meros": "",
-      "kefalaio": "",
-      "arthro": "",
-      "paragrafos": "",
-      "periptosi": "",
-      "ypoperiptosi": "",
-      "stoixeio": "",
-      "ypostoixeio": "",
-      "pararthma": "%s"
-    },
-    "legalProvisionText": "%s"
-  }
-}
 
 # ---------- HELPERS ----------
 
+def create_legal_provision(regulated_id: str, pararthma: str, provision_text: str) -> dict:
+    return {
+        "_id": {
+            "$oid": str(ObjectId())
+        },
+        "regulatedObject": {
+            "regulatedObjectType": "ota",
+            "regulatedObjectId": {
+                "$oid": regulated_id
+            }
+        },
+        "legalAct": {
+            "$oid": "6afbfe540f84540a7eccfa9e"
+        },
+        "legalProvisionSpecs": {
+            "meros": "",
+            "kefalaio": "",
+            "arthro": "",
+            "paragrafos": "",
+            "periptosi": "",
+            "ypoperiptosi": "",
+            "stoixeio": "",
+            "ypostoixeio": "",
+            "pararthma": pararthma
+        },
+        "legalProvisionText": provision_text
+    }
 
 def extract_code(value: str | float | None) -> str | None:
     """
@@ -209,18 +210,16 @@ def main():
         cofog3_name = get_cofog_name(cofog3_code, cofog_index)
 
         print(org_code, organization_by_code.get(str(org_code), ""))
-        doc = {
-            "_id": ObjectId(),
+        ota_doc = {
+            "_id":{
+                "$oid": str(ObjectId())
+            },
             "createdAt": {"$date": now_iso},
             "updatedAt": {"$date": now_iso},
             "remitText": remit_text if pd.notna(remit_text) else "",
             "remitCompetence": remit_competence if pd.notna(remit_competence) else "",
             "remitType": remit_type if pd.notna(remit_type) else "",
-            "remitLocalOrGlobal": remit_local_or_global
-            if pd.notna(remit_local_or_global)
-            else "",
-            # "legalProvisionRefs": [{"$oid": oid} for oid in LEGAL_PROVISION_REFS],
-            # "legalProvisionRefs": [{"$oid": "6afbffd50f84540a7eccfaa6"}],
+            "remitLocalOrGlobal": remit_local_or_global if pd.notna(remit_local_or_global) else "",
             "instructionProvisionRefs": [],
             "publicPolicyAgency": {
                 "organization": organization_by_code.get(str(org_code), ""),
@@ -244,14 +243,19 @@ def main():
             "finalized": False,
             "elasticSync": False,
             # Optional: include annex code if you need it
-            "annexCode": annex_code if pd.notna(annex_code) else "",
+            # "annexCode": annex_code if pd.notna(annex_code) else "",
         }
 
-        legal_provision_doc =  {LEGAL_PROVISION, doc["_id"], annex_code if pd.notna(annex_code) else "", remit_text if pd.notna(remit_text) else ""}
+        legal_provision_doc = create_legal_provision(
+            regulated_id = ota_doc["_id"],
+            pararthma = annex_code if pd.notna(annex_code) else "",
+            provision_text = remit_text if pd.notna(remit_text) else ""
+        )
+
         documents_legal_provision.append(legal_provision_doc)
 
-        doc["legalProvisionRefs"] = [{"$oid": str(legal_provision_doc["_id"])}]
-        documents_ota.append(doc)
+        ota_doc["legalProvisionRefs"] = [legal_provision_doc["_id"]]
+        documents_ota.append(ota_doc)
 
     # Write JSON file for import
     with open(OUTPUT_OTA_JSON, "w", encoding="utf-8") as f:
